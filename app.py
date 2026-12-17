@@ -261,6 +261,17 @@ h1 {
 }
 
 
+/* CLARIO LOGO THEME */
+
+[data-theme="light"] [data-testid="stImage"] img {
+    filter: invert(1);
+}
+
+[data-theme="dark"] [data-testid="stImage"] img {
+    filter: none;
+}
+
+
 /* MOBILE RESPONSIVENESS */
 
 @media (max-width: 768px) {
@@ -400,7 +411,7 @@ current_chat = chats[selected_chat_id]
 
 # CLARIO BRANDING
 
-st.title("Clario")
+st.image("clario_logo.png", width=240)
 st.caption("Understand complicated topics in simple language.")
 
 
@@ -479,4 +490,4 @@ if user_input:
 
             except Exception as e:
                 st.error(f"Something went wrong: {e}")
-            
+
