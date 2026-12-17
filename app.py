@@ -12,7 +12,6 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 st.markdown("""
 <style>
-
 .stApp {
     background-color: #0e1117;
     color: #ffffff;
@@ -24,36 +23,14 @@ st.markdown("""
     padding-bottom: 2rem;
 }
 
-h1, h2, h3, p {
-    color: #ffffff;
-}
-
-[data-testid="stCaptionContainer"] {
-    color: #ffffff;
-}
-
-[data-testid="stSidebar"] {
-    background-color: #161b22;
-    color: #ffffff;
-}
-
-[data-testid="stSidebar"] * {
-    color: #ffffff;
+h1 {
+    font-size: 2rem;
+    font-weight: 700;
 }
 
 [data-testid="stChatMessage"] {
     border-radius: 12px;
     padding: 12px;
-}
-
-header[data-testid="stHeader"] button,
-[data-testid="stToolbar"] button {
-    color: #ffffff !important;
-}
-
-header[data-testid="stHeader"] button svg,
-[data-testid="stToolbar"] button svg {
-    stroke: #ffffff !important;
 }
 
 @media (max-width: 768px) {
@@ -65,18 +42,14 @@ header[data-testid="stHeader"] button svg,
         font-size: 1.6rem;
     }
 }
-
 </style>
 """, unsafe_allow_html=True)
-
 
 st.title("Clario")
 st.caption("Understand complicated topics in simple language.")
 
-
 if "messages" not in st.session_state:
     st.session_state.messages = []
-
 
 st.sidebar.title("AI Features")
 
@@ -85,16 +58,13 @@ feature = st.sidebar.selectbox(
     ["Explain", "Summarize", "Difficulty Level"]
 )
 
-
 if feature == "Difficulty Level":
     level = st.sidebar.selectbox(
         "Choose difficulty:",
         ["Beginner", "Intermediate", "Advanced"]
     )
 
-
 if feature == "Explain":
-
     system_prompt = """
     You are an expert educational tutor.
 
@@ -115,7 +85,6 @@ if feature == "Explain":
     """
 
 elif feature == "Summarize":
-
     system_prompt = """
     Summarize the given text in 3-5 concise bullet points.
     Keep all important information.
@@ -124,7 +93,6 @@ elif feature == "Summarize":
     """
 
 elif feature == "Difficulty Level":
-
     system_prompt = f"""
     Explain the given text at a {level} level.
 
@@ -135,18 +103,13 @@ elif feature == "Difficulty Level":
     Adjust vocabulary and complexity accordingly.
     """
 
-
 for message in st.session_state.messages:
-
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-
 user_input = st.chat_input("Enter your text here...")
 
-
 if user_input:
-
     st.session_state.messages.append({
         "role": "user",
         "content": user_input
@@ -160,16 +123,13 @@ if user_input:
     ] + st.session_state.messages
 
     with st.chat_message("assistant"):
-
         with st.spinner("Thinking..."):
-
             response = client.chat.completions.create(
                 model="openai/gpt-oss-20b",
                 messages=messages
             )
 
             ai_reply = response.choices[0].message.content
-
             st.write(ai_reply)
 
     st.session_state.messages.append({
