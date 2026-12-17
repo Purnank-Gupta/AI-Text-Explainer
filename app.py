@@ -1,4 +1,3 @@
-```python
 import os
 import streamlit as st
 from groq import Groq
@@ -14,10 +13,10 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 st.markdown("""
 <style>
 
-/* Main layout */
+/* Main application */
 .stApp {
-    background-color: var(--background-color);
-    color: var(--text-color);
+    background-color: #ffffff;
+    color: #111111;
 }
 
 .block-container {
@@ -26,15 +25,10 @@ st.markdown("""
     padding-bottom: 2rem;
 }
 
-/* Title and caption follow selected theme */
+/* Title */
 h1 {
     font-size: 2rem;
     font-weight: 700;
-    color: var(--text-color);
-}
-
-[data-testid="stCaptionContainer"] {
-    color: var(--text-color);
 }
 
 /* Chat messages */
@@ -43,35 +37,35 @@ h1 {
     padding: 12px;
 }
 
-/* Dark mode fixes */
-html[data-theme="dark"] .stApp,
-body[data-theme="dark"] .stApp {
-    background-color: var(--background-color);
-    color: #ffffff;
-}
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
 
-html[data-theme="dark"] h1,
-html[data-theme="dark"] [data-testid="stCaptionContainer"],
-html[data-theme="dark"] [data-testid="stSidebar"] *,
-body[data-theme="dark"] h1,
-body[data-theme="dark"] [data-testid="stCaptionContainer"] {
-    color: #ffffff;
-}
+    .stApp {
+        background-color: #0e1117 !important;
+        color: #ffffff !important;
+    }
 
-/* Share and three-dot menu icons */
-html[data-theme="dark"] header[data-testid="stHeader"] button,
-html[data-theme="dark"] [data-testid="stToolbar"] button,
-body[data-theme="dark"] header[data-testid="stHeader"] button,
-body[data-theme="dark"] [data-testid="stToolbar"] button {
-    color: #ffffff !important;
-}
+    h1, h2, h3, p,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] * {
+        color: #ffffff;
+    }
 
-html[data-theme="dark"] header[data-testid="stHeader"] button svg,
-html[data-theme="dark"] [data-testid="stToolbar"] button svg,
-body[data-theme="dark"] header[data-testid="stHeader"] button svg,
-body[data-theme="dark"] [data-testid="stToolbar"] button svg {
-    fill: none !important;
-    stroke: #ffffff !important;
+    /* Header buttons: Share and three-dot menu */
+    header[data-testid="stHeader"] button,
+    [data-testid="stToolbar"] button {
+        color: #ffffff !important;
+    }
+
+    header[data-testid="stHeader"] button svg,
+    [data-testid="stToolbar"] button svg {
+        stroke: #ffffff !important;
+    }
+
+    /* Sidebar */
+    [data-testid="stSidebar"] {
+        background-color: #161b22;
+    }
 }
 
 /* Mobile responsive layout */
@@ -89,14 +83,17 @@ body[data-theme="dark"] [data-testid="stToolbar"] button svg {
 """, unsafe_allow_html=True)
 
 
+# Clario branding
 st.title("Clario")
 st.caption("Understand complicated topics in simple language.")
 
 
+# Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
+# Sidebar
 st.sidebar.title("AI Features")
 
 feature = st.sidebar.selectbox(
@@ -112,7 +109,9 @@ if feature == "Difficulty Level":
     )
 
 
+# AI prompts
 if feature == "Explain":
+
     system_prompt = """
     You are an expert educational tutor.
 
@@ -133,6 +132,7 @@ if feature == "Explain":
     """
 
 elif feature == "Summarize":
+
     system_prompt = """
     Summarize the given text in 3-5 concise bullet points.
     Keep all important information.
@@ -141,6 +141,7 @@ elif feature == "Summarize":
     """
 
 elif feature == "Difficulty Level":
+
     system_prompt = f"""
     Explain the given text at a {level} level.
 
@@ -152,15 +153,19 @@ elif feature == "Difficulty Level":
     """
 
 
+# Display previous messages
 for message in st.session_state.messages:
+
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
 
+# User input
 user_input = st.chat_input("Enter your text here...")
 
 
 if user_input:
+
     st.session_state.messages.append({
         "role": "user",
         "content": user_input
@@ -174,17 +179,19 @@ if user_input:
     ] + st.session_state.messages
 
     with st.chat_message("assistant"):
+
         with st.spinner("Thinking..."):
+
             response = client.chat.completions.create(
                 model="openai/gpt-oss-20b",
                 messages=messages
             )
 
             ai_reply = response.choices[0].message.content
+
             st.write(ai_reply)
 
     st.session_state.messages.append({
         "role": "assistant",
         "content": ai_reply
     })
-```
