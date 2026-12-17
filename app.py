@@ -1,5 +1,6 @@
 
 import os
+import sqlite3
 import streamlit as st
 from groq import Groq
 
@@ -10,6 +11,94 @@ st.set_page_config(
 )
 
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
+
+# DATABASE
+
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clario.db")
+
+
+def get_connection():
+    return sqlite3.connect(DB_PATH)
+
+
+def initialize_database():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS chats (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (chat_id) REFERENCES chats(id)
+            )
+        """)
+
+
+def load_chats():
+    with get_connection() as conn:
+        rows = conn.execute("""
+            SELECT id, title
+            FROM chats
+            ORDER BY id DESC
+        """).fetchall()
+
+        chats = {}
+
+        for chat_id, title in rows:
+            message_rows = conn.execute("""
+                SELECT role, content
+                FROM messages
+                WHERE chat_id = ?
+                ORDER BY id
+            """, (chat_id,)).fetchall()
+
+            chats[chat_id] = {
+                "title": title,
+                "messages": [
+                    {"role": role, "content": content}
+                    for role, content in message_rows
+                ]
+            }
+
+        return chats
+
+
+def create_chat():
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO chats (title) VALUES (?)",
+            ("New Chat",)
+        )
+        return cursor.lastrowid
+
+
+def save_message(chat_id, role, content):
+    with get_connection() as conn:
+        conn.execute("""
+            INSERT INTO messages (chat_id, role, content)
+            VALUES (?, ?, ?)
+        """, (chat_id, role, content))
+
+
+def update_chat_title(chat_id, title):
+    with get_connection() as conn:
+        conn.execute("""
+            UPDATE chats
+            SET title = ?
+            WHERE id = ?
+        """, (title, chat_id))
+
+
+initialize_database()
 
 
 # THEME AND CUSTOM CSS
@@ -164,10 +253,9 @@ h1 {
 }
 
 
-/* REMOVE BUILT-IN RERUN OPTION */
+/* REMOVE STREAMLIT TOOLBAR AND BUILT-IN RERUN */
 
-[data-testid="stToolbar"] button[aria-label="Rerun"],
-[data-testid="stToolbar"] button[title="Rerun"] {
+[data-testid="stToolbar"] {
     display: none !important;
 }
 
@@ -188,46 +276,42 @@ h1 {
 """, unsafe_allow_html=True)
 
 
-# CHAT STORAGE
+# LOAD CHAT HISTORY FROM DATABASE
 
-if "chats" not in st.session_state:
-    st.session_state.chats = {
-        1: {
-            "title": "New Chat",
-            "messages": []
-        }
-    }
+chats = load_chats()
 
-if "next_chat_id" not in st.session_state:
-    st.session_state.next_chat_id = 2
+if not chats:
+    first_chat_id = create_chat()
+    chats = load_chats()
+    st.session_state.selected_chat_id = first_chat_id
 
-if "selected_chat_id" not in st.session_state:
-    st.session_state.selected_chat_id = 1
+if (
+    "selected_chat_id" not in st.session_state
+    or st.session_state.selected_chat_id not in chats
+):
+    st.session_state.selected_chat_id = next(iter(chats))
 
 
 # SIDEBAR
 
 st.sidebar.title("Clario")
 
+
 # REFRESH BUTTON
 
 if st.sidebar.button("↻ Refresh", use_container_width=True):
+    st.session_state.refresh_notice = True
     st.rerun()
+
+if st.session_state.pop("refresh_notice", False):
+    st.sidebar.success("Chat history refreshed.")
+
 
 # NEW CHAT BUTTON
 
 if st.sidebar.button("＋ New Chat", use_container_width=True):
-
-    new_id = st.session_state.next_chat_id
-
-    st.session_state.chats[new_id] = {
-        "title": "New Chat",
-        "messages": []
-    }
-
-    st.session_state.next_chat_id += 1
-    st.session_state.selected_chat_id = new_id
-
+    new_chat_id = create_chat()
+    st.session_state.selected_chat_id = new_chat_id
     st.rerun()
 
 
@@ -236,12 +320,12 @@ if st.sidebar.button("＋ New Chat", use_container_width=True):
 st.sidebar.markdown("---")
 st.sidebar.subheader("Chat History")
 
-chat_ids = list(st.session_state.chats.keys())
+chat_ids = list(chats.keys())
 
-st.sidebar.selectbox(
+selected_chat_id = st.sidebar.selectbox(
     "Previous conversations",
     options=chat_ids,
-    format_func=lambda chat_id: st.session_state.chats[chat_id]["title"],
+    format_func=lambda chat_id: chats[chat_id]["title"],
     key="selected_chat_id"
 )
 
@@ -255,7 +339,6 @@ feature = st.sidebar.selectbox(
     "Choose a feature:",
     ["Explain", "Summarize", "Difficulty Level"]
 )
-
 
 if feature == "Difficulty Level":
     level = st.sidebar.selectbox(
@@ -311,9 +394,7 @@ Adjust vocabulary and complexity accordingly.
 
 # CURRENT CHAT
 
-current_chat = st.session_state.chats[
-    st.session_state.selected_chat_id
-]
+current_chat = chats[selected_chat_id]
 
 
 # CLARIO BRANDING
@@ -325,12 +406,11 @@ st.caption("Understand complicated topics in simple language.")
 # DISPLAY CHAT HISTORY
 
 for message in current_chat["messages"]:
-
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
 
-# USER INPUT
+# USER QUERY INPUT
 
 user_input = st.chat_input("Enter your text here...")
 
@@ -339,22 +419,40 @@ if user_input:
 
     # SAVE USER MESSAGE
 
-    current_chat["messages"].append({
-        "role": "user",
-        "content": user_input
-    })
+    save_message(
+        selected_chat_id,
+        "user",
+        user_input
+    )
 
-    # SET CHAT TITLE
+    # SET CHAT TITLE FROM FIRST QUERY
 
     if current_chat["title"] == "New Chat":
-        current_chat["title"] = user_input[:35]
+        new_title = user_input[:35]
+        update_chat_title(selected_chat_id, new_title)
+
+    # DISPLAY USER MESSAGE
 
     with st.chat_message("user"):
         st.write(user_input)
 
+    # BUILD CONVERSATION CONTEXT
+
+    updated_messages = current_chat["messages"] + [
+        {
+            "role": "user",
+            "content": user_input
+        }
+    ]
+
     messages = [
-        {"role": "system", "content": system_prompt}
-    ] + current_chat["messages"]
+        {
+            "role": "system",
+            "content": system_prompt
+        }
+    ] + updated_messages
+
+    # GENERATE AI RESPONSE
 
     with st.chat_message("assistant"):
 
@@ -372,10 +470,11 @@ if user_input:
 
                 # SAVE AI RESPONSE
 
-                current_chat["messages"].append({
-                    "role": "assistant",
-                    "content": ai_reply
-                })
+                save_message(
+                    selected_chat_id,
+                    "assistant",
+                    ai_reply
+                )
 
             except Exception as e:
                 st.error(f"Something went wrong: {e}")
