@@ -253,9 +253,10 @@ h1 {
 }
 
 
-/* REMOVE STREAMLIT TOOLBAR AND BUILT-IN RERUN */
+/* HIDE ONLY THE RERUN BUTTON */
 
-[data-testid="stToolbar"] {
+[data-testid="stToolbar"] button[aria-label="Rerun"],
+[data-testid="stToolbar"] button[title="Rerun"] {
     display: none !important;
 }
 
@@ -478,3 +479,4 @@ if user_input:
 
             except Exception as e:
                 st.error(f"Something went wrong: {e}")
+            
