@@ -13,10 +13,9 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 st.markdown("""
 <style>
 
-/* Main application */
 .stApp {
-    background-color: #ffffff;
-    color: #111111;
+    background-color: #0e1117;
+    color: #ffffff;
 }
 
 .block-container {
@@ -25,50 +24,38 @@ st.markdown("""
     padding-bottom: 2rem;
 }
 
-/* Title */
-h1 {
-    font-size: 2rem;
-    font-weight: 700;
+h1, h2, h3, p {
+    color: #ffffff;
 }
 
-/* Chat messages */
+[data-testid="stCaptionContainer"] {
+    color: #ffffff;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #161b22;
+    color: #ffffff;
+}
+
+[data-testid="stSidebar"] * {
+    color: #ffffff;
+}
+
 [data-testid="stChatMessage"] {
     border-radius: 12px;
     padding: 12px;
 }
 
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-
-    .stApp {
-        background-color: #0e1117 !important;
-        color: #ffffff !important;
-    }
-
-    h1, h2, h3, p,
-    [data-testid="stCaptionContainer"],
-    [data-testid="stSidebar"] * {
-        color: #ffffff;
-    }
-
-    /* Header buttons: Share and three-dot menu */
-    header[data-testid="stHeader"] button,
-    [data-testid="stToolbar"] button {
-        color: #ffffff !important;
-    }
-
-    header[data-testid="stHeader"] button svg,
-    [data-testid="stToolbar"] button svg {
-        stroke: #ffffff !important;
-    }
-
-    /* Sidebar */
-    [data-testid="stSidebar"] {
-        background-color: #161b22;
-    }
+header[data-testid="stHeader"] button,
+[data-testid="stToolbar"] button {
+    color: #ffffff !important;
 }
 
-/* Mobile responsive layout */
+header[data-testid="stHeader"] button svg,
+[data-testid="stToolbar"] button svg {
+    stroke: #ffffff !important;
+}
+
 @media (max-width: 768px) {
     .block-container {
         padding: 1rem 0.8rem;
@@ -83,17 +70,14 @@ h1 {
 """, unsafe_allow_html=True)
 
 
-# Clario branding
 st.title("Clario")
 st.caption("Understand complicated topics in simple language.")
 
 
-# Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
-# Sidebar
 st.sidebar.title("AI Features")
 
 feature = st.sidebar.selectbox(
@@ -109,7 +93,6 @@ if feature == "Difficulty Level":
     )
 
 
-# AI prompts
 if feature == "Explain":
 
     system_prompt = """
@@ -153,14 +136,12 @@ elif feature == "Difficulty Level":
     """
 
 
-# Display previous messages
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
 
-# User input
 user_input = st.chat_input("Enter your text here...")
 
 
